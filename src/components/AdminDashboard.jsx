@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { getPedidos, actualizarEstadoPedido } from '../services/pedidosService';
 import { getProductos, crearProducto, actualizarProducto, eliminarProducto } from '../services/catalogoService';
 import { CrearPedidoModal } from './CrearPedidoModal';
+import MonitoreoPage from '../pages/MonitoreoPage';
 
 
 // Convierte el error de axios en un texto legible (evita mostrar "[object Object]")
@@ -364,6 +365,17 @@ export const AdminDashboard = () => {
                 >
                     Gestión de Inventario (CRUD)
                 </button>
+                <button
+                    onClick={() => setTabPrincipal('MONITOREO')}
+                    style={{
+                        background: 'none', border: 'none', paddingBottom: '12px', fontSize: '1rem', fontWeight: '700',
+                        color: tabPrincipal === 'MONITOREO' ? '#dc2626' : '#8a92a6',
+                        borderBottom: tabPrincipal === 'MONITOREO' ? '3px solid #dc2626' : '3px solid transparent',
+                        cursor: 'pointer'
+                    }}
+                >
+                    Monitoreo de eventos
+                </button>
             </div>
 
             {/* VISTA 1: RESUMEN EJECUTIVO */}
@@ -693,6 +705,11 @@ export const AdminDashboard = () => {
                         </tbody>
                     </table>
                 </div>
+            )}
+
+            {/* VISTA 4: MONITOREO DE EVENTOS */}
+            {tabPrincipal === 'MONITOREO' && (
+                <MonitoreoPage />
             )}
 
             {/* MODAL CRUD DE PRODUCTO (crear / editar) */}
