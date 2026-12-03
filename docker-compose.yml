@@ -1,0 +1,19 @@
+services:
+  ms-frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    image: ms-frontend:latest
+    container_name: ms-frontend
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:8091:80"
+
+    networks:
+      - cloudnative-network
+
+networks:
+  cloudnative-network:
+    external: true

@@ -1,0 +1,101 @@
+name: Deploy Frontend React
+
+on:
+  push:
+    branches:
+      - deploy
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-ms-frontend
+  cancel-in-progress: false
+
+jobs:
+
+  deploy:
+
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: Checkout codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar SSH
+        env:
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+
+          printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/ec2_key
+
+          chmod 600 ~/.ssh/ec2_key
+
+          ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
+
+      - name: Preparar archivos
+        run: |
+          git archive --format=tar.gz \
+            --output=frontend.tar.gz HEAD
+
+      - name: Crear carpeta remota
+        run: |
+          ssh -i ~/.ssh/ec2_key \
+            "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}" \
+            "mkdir -p ~/cloudnative/ms-frontend"
+
+      - name: Copiar frontend
+        run: |
+          scp -i ~/.ssh/ec2_key \
+            frontend.tar.gz \
+            "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}:~/cloudnative/ms-frontend/"
+
+      - name: Desplegar frontend
+        run: |
+          ssh -i ~/.ssh/ec2_key \
+            "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}" \
+            'bash -s' << 'EOF'
+
+          set -euo pipefail
+
+          cd ~/cloudnative/ms-frontend
+
+          tar -xzf frontend.tar.gz
+
+          rm frontend.tar.gz
+
+          docker network inspect cloudnative-network >/dev/null
+
+          docker compose -p ms-frontend config --quiet
+
+          docker compose -p ms-frontend build
+
+          docker compose -p ms-frontend up -d --no-build
+
+          docker compose -p ms-frontend ps
+
+          for intento in $(seq 1 15); do
+
+            if curl --max-time 5 -fsS \
+              http://127.0.0.1:8091/ >/dev/null; then
+
+              echo "Frontend disponible"
+
+              exit 0
+
+            fi
+
+            sleep 2
+
+          done
+
+          docker compose -p ms-frontend logs --tail 50
+
+          exit 1
+
+          EOF

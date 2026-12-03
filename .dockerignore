@@ -1,0 +1,13 @@
+@'
+node_modules
+dist
+.git
+.github
+.idea
+.vscode
+*.log
+*.pem
+*.key
+.env.local
+.env.*.local
+'@ | Set-Content -Encoding ascii .dockerignore
